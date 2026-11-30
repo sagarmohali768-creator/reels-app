@@ -20,7 +20,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Extract source
-        run: tar -xzf 1-reels-src5.tar.gz
+        run: tar -xzf 2-reels-src5.tar.gz
       - name: Inject feed token
         env:
           FEED_TOKEN: ${{ secrets.FEED_TOKEN }}
