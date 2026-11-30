@@ -20,12 +20,22 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Extract source
-        run: tar -xzf *reels-src22.tar.gz
+        run: tar -xzf *reels-src23.tar.gz
       - name: Inject feed token
         env:
           FEED_TOKEN: ${{ secrets.FEED_TOKEN }}
         run: |
-          printf '<resources>\n    <string name="feed_token">%s</string>\n</resources>\n' "$(printf %s "$FEED_TOKEN" | rev)" > app/src/main/res/values/feed.xml
+          python3 - <<'PYEOF'
+          import os, base64, secrets
+          tok = os.environ["FEED_TOKEN"].encode()
+          key = secrets.token_hex(16)
+          kb = key.encode()
+          enc = base64.b64encode(bytes(b ^ kb[i % len(kb)] for i, b in enumerate(tok))).decode()
+          a = key[0::2]
+          b = key[1::2]
+          open("app/src/main/res/values/feed.xml", "w").write(
+              "<resources>\n    <string name=\"feed_token\">%s</string>\n    <string name=\"fk_a\">%s</string>\n    <string name=\"fk_b\">%s</string>\n</resources>\n" % (enc, a, b))
+          PYEOF
       - name: Install Gradle
         run: |
           curl -sSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
@@ -36,10 +46,10 @@ jobs:
       - name: Publish APK back to repo
         run: |
           mkdir -p apk
-          cp app/build/outputs/apk/debug/app-debug.apk apk/Reels-2.2.apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk/Reels-2.3.apk
           git config user.name reels-builder
           git config user.email reels-builder@users.noreply.github.com
-          git add apk/Reels-2.2.apk
-          git commit -m Reels-2.2-APK-run-$GITHUB_RUN_NUMBER
+          git add apk/Reels-2.3.apk
+          git commit -m Reels-2.3-APK-run-$GITHUB_RUN_NUMBER
           git pull --rebase origin main
           git push
