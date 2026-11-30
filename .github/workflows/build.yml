@@ -20,29 +20,18 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Extract source
-        run: tar -xzf 1-reels-src.tar.gz
-      - name: Decode keystore
-        run: printenv KEYSTORE_B64 | base64 -d > keystore.jks
-        env:
-          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: tar -xzf 1-reels-src2.tar.gz
       - name: Install Gradle
         run: |
           curl -sSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
           unzip -q gradle.zip
-          echo $GITHUB_WORKSPACE/gradle-8.9/bin >> $GITHUB_PATH
-      - name: Build release APK
-        run: gradle --no-daemon assembleRelease
-      - name: Sign APK
-        run: |
-          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
-          $APKSIGNER sign --ks keystore.jks --ks-pass pass:$KEYSTORE_PASSWORD --key-pass pass:$KEYSTORE_PASSWORD --out app-reels-signed.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          $APKSIGNER verify --print-certs app-reels-signed.apk
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          echo "$GITHUB_WORKSPACE/gradle-8.9/bin" >> $GITHUB_PATH
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
       - name: Publish APK back to repo
         run: |
           mkdir -p apk
-          cp app-reels-signed.apk apk/Reels-0.2.apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk/Reels-0.2.apk
           git config user.name reels-builder
           git config user.email reels-builder@users.noreply.github.com
           git add apk/Reels-0.2.apk
