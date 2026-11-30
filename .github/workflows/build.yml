@@ -20,7 +20,12 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Extract source
-        run: tar -xzf 1-reels-src3.tar.gz
+        run: tar -xzf 1-reels-src4.tar.gz
+      - name: Inject feed token
+        env:
+          FEED_TOKEN: ${{ secrets.FEED_TOKEN }}
+        run: |
+          printf '<resources>\n    <string name="feed_token">%s</string>\n</resources>\n' "$FEED_TOKEN" > app/src/main/res/values/feed.xml
       - name: Install Gradle
         run: |
           curl -sSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
@@ -31,9 +36,9 @@ jobs:
       - name: Publish APK back to repo
         run: |
           mkdir -p apk
-          cp app/build/outputs/apk/debug/app-debug.apk apk/Reels-0.3.apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk/Reels-0.4.apk
           git config user.name reels-builder
           git config user.email reels-builder@users.noreply.github.com
-          git add apk/Reels-0.3.apk
-          git commit -m Reels-0.3-APK-run-$GITHUB_RUN_NUMBER
+          git add apk/Reels-0.4.apk
+          git commit -m Reels-0.4-APK-run-$GITHUB_RUN_NUMBER
           git push
