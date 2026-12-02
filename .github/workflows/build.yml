@@ -27,6 +27,13 @@ jobs:
         run: |
           test -n "$KEYSTORE_B64"
           echo "$KEYSTORE_B64" | base64 -d > reels-fixed.jks
+      - name: Check signing secrets
+        env:
+          KS_PASS: ${{ secrets.KS_PASS }}
+        run: |
+          echo "pass length: ${#KS_PASS}"
+          ls -l reels-fixed.jks
+          keytool -list -keystore reels-fixed.jks -storepass "$KS_PASS" 2>&1 | head -4
       - name: Install Gradle
         run: |
           curl -sSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
