@@ -20,7 +20,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Extract source
-        run: tar -xzf *reels-src552.tar.gz
+        run: tar -xzf *reels-src56.tar.gz
       - name: Inject feed token
         env:
           FEED_TOKEN: ${{ secrets.FEED_TOKEN }}
@@ -46,10 +46,10 @@ jobs:
       - name: Publish APK back to repo
         run: |
           mkdir -p apk
-          cp app/build/outputs/apk/debug/app-debug.apk apk/Reels-5.5.2.apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk/Reels-5.6.apk
           git config user.name reels-builder
           git config user.email reels-builder@users.noreply.github.com
-          git add apk/Reels-5.5.2.apk
-          git commit -m Reels-5.5.2-APK-run-$GITHUB_RUN_NUMBER
+          git add apk/Reels-5.6.apk
+          git commit -m Reels-5.6-APK-run-$GITHUB_RUN_NUMBER
           git pull --rebase origin main
           git push
