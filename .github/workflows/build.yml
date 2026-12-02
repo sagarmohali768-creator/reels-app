@@ -20,7 +20,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Extract source
-        run: tar -xzf *reels-src567.tar.gz
+        run: tar -xzf *reels-src58.tar.gz
       - name: Restore signing key from secret
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
@@ -29,27 +29,27 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > reels-fixed.jks
       - name: Check signing secrets
         env:
-          KS_PASS: ${{ secrets.KS_PASS }}
+          KS_RAW: ${{ secrets.KS_PASS }}
         run: |
-          echo "pass length: ${#KS_PASS}"
+          P="$(printf %s "$KS_RAW" | tr -d '\r\n ')"
+          echo "::notice::pass length raw=${#KS_RAW} clean=${#P}"
+          echo "KS_PASS=$P" >> "$GITHUB_ENV"
           ls -l reels-fixed.jks
-          keytool -list -keystore reels-fixed.jks -storepass "$KS_PASS" 2>&1 | head -4
+          keytool -list -keystore reels-fixed.jks -storepass "$P" 2>&1 | head -3 | sed 's/^/::notice::/'
       - name: Install Gradle
         run: |
           curl -sSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
           unzip -q gradle.zip
           echo "$GITHUB_WORKSPACE/gradle-8.9/bin" >> $GITHUB_PATH
       - name: Build debug APK
-        env:
-          KS_PASS: ${{ secrets.KS_PASS }}
         run: gradle --no-daemon assembleDebug
       - name: Publish APK back to repo
         run: |
           mkdir -p apk
-          cp app/build/outputs/apk/debug/app-debug.apk apk/Reels-5.6.7.apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk/Reels-5.8.apk
           git config user.name reels-builder
           git config user.email reels-builder@users.noreply.github.com
-          git add apk/Reels-5.6.7.apk
-          git commit -m Reels-5.6.7-APK-run-$GITHUB_RUN_NUMBER
+          git add apk/Reels-5.8.apk
+          git commit -m Reels-5.8-APK-run-$GITHUB_RUN_NUMBER
           git pull --rebase origin main
           git push
