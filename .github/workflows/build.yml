@@ -53,3 +53,4 @@ jobs:
           git commit -m Reels-5.6.2-APK-run-$GITHUB_RUN_NUMBER
           git pull --rebase origin main
           git push
+# rerun
