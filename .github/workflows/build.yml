@@ -20,36 +20,29 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Extract source
-        run: tar -xzf *reels-src566.tar.gz
-      - name: Inject feed token
+        run: tar -xzf *reels-src567.tar.gz
+      - name: Restore signing key from secret
         env:
-          FEED_TOKEN: ${{ secrets.FEED_TOKEN }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
-          python3 - <<'PYEOF'
-          import os, base64, secrets
-          tok = os.environ["FEED_TOKEN"].encode()
-          key = secrets.token_hex(16)
-          kb = key.encode()
-          enc = base64.b64encode(bytes(b ^ kb[i % len(kb)] for i, b in enumerate(tok))).decode()
-          a = key[0::2]
-          b = key[1::2]
-          open("app/src/main/res/values/feed.xml", "w").write(
-              "<resources>\n    <string name=\"feed_token\">%s</string>\n    <string name=\"fk_a\">%s</string>\n    <string name=\"fk_b\">%s</string>\n</resources>\n" % (enc, a, b))
-          PYEOF
+          test -n "$KEYSTORE_B64"
+          echo "$KEYSTORE_B64" | base64 -d > reels-fixed.jks
       - name: Install Gradle
         run: |
           curl -sSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
           unzip -q gradle.zip
           echo "$GITHUB_WORKSPACE/gradle-8.9/bin" >> $GITHUB_PATH
       - name: Build debug APK
+        env:
+          KS_PASS: ${{ secrets.KS_PASS }}
         run: gradle --no-daemon assembleDebug
       - name: Publish APK back to repo
         run: |
           mkdir -p apk
-          cp app/build/outputs/apk/debug/app-debug.apk apk/Reels-5.6.6.apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk/Reels-5.6.7.apk
           git config user.name reels-builder
           git config user.email reels-builder@users.noreply.github.com
-          git add apk/Reels-5.6.6.apk
-          git commit -m Reels-5.6.6-APK-run-$GITHUB_RUN_NUMBER
+          git add apk/Reels-5.6.7.apk
+          git commit -m Reels-5.6.7-APK-run-$GITHUB_RUN_NUMBER
           git pull --rebase origin main
           git push
