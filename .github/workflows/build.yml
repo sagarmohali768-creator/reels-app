@@ -20,7 +20,10 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Extract source
-        run: tar -xzf *reels-src511.tar.gz
+        run: |
+          f=$(ls *reels-src*.tar.gz | awk '{n=$0; sub(/.*src/,"",n); sub(/\.tar.*/,"",n); print n" "$0}' | sort -n | tail -1 | cut -d' ' -f2)
+          echo "Using $f"
+          tar -xzf "$f"
       - name: Restore signing key from secret
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
@@ -45,11 +48,14 @@ jobs:
         run: gradle --no-daemon assembleDebug
       - name: Publish APK back to repo
         run: |
+          V=$(grep -o 'versionName "[^"]*"' app/build.gradle | cut -d'"' -f2)
+          test -n "$V"
+          if [ -f apk/Reels-$V.apk ]; then echo "Reels-$V.apk already published, nothing to do"; exit 0; fi
           mkdir -p apk
-          cp app/build/outputs/apk/debug/app-debug.apk apk/Reels-5.11.apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk/Reels-$V.apk
           git config user.name reels-builder
           git config user.email reels-builder@users.noreply.github.com
-          git add apk/Reels-5.11.apk
-          git commit -m Reels-5.11-APK-run-$GITHUB_RUN_NUMBER
+          git add apk/Reels-$V.apk
+          git commit -m Reels-$V-APK-run-$GITHUB_RUN_NUMBER
           git pull --rebase origin main
           git push
